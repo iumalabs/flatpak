@@ -1,0 +1,89 @@
+# Publishes the latest release of every app. Runs on a schedule, so the repositories of the apps need no
+# access to this one. To publish at once: gh workflow run publish.yml -R iumalabs/flatpak
+name: publish
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", ".github/dependabot.yml", ".github/workflows/ci.yml"]
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two runs at the same time could publish an older state last.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  # Runs the build scripts of the apps, so it gets no secrets.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      changed: ${{ steps.build.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install the build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder ostree
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: Fetch the latest releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/prepare.py
+      - name: Build
+        id: build
+        run: scripts/build.sh https://flatpak.iuma.dev
+      # An archive, because an artifact loses names that start with a dot, and file modes.
+      - name: Pack
+        run: tar -cf packages.tar site work/*/release work/*/src/data
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: packages.tar
+          retention-days: 1
+
+  publish:
+    needs: build
+    # A schedule without a new release changes nothing.
+    if: needs.build.outputs.changed == 'true' || github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds the signing key and the Cloudflare token, so no other job can read them.
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+      - name: Install the tools
+        run: |
+          tar -xf packages.tar
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak ostree
+          npm ci
+      - name: Sign
+        env:
+          FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
+        run: |
+          gpg --batch --quiet --import <<< "$FLATPAK_GPG_KEY"
+          scripts/sign.sh
+          python3 scripts/site.py
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx cf deploy site

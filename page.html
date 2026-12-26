@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>iumalabs Flatpak packages</title>
+<meta name="description" content="Flatpak packages of the iumalabs projects, built from public source code and signed.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#14171c,#eef0f3);--soft:light-dark(#eef1f5,#1a1f27);--link:light-dark(#0a50d8,#7fb0ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header,main,footer{max-width:1080px;margin:auto;padding:clamp(24px,4vw,56px) max(5vw,16px)}
+main{padding-block:0}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 16px}
+h2{font-size:28px;line-height:1.1;margin:12px 0 4px}
+h3{margin:0 0 8px}
+p{max-width:65ch;margin:0 0 14px}
+ul{padding-left:20px;margin:0 0 14px}
+a{color:var(--link)}
+article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px);padding-block:32px}
+.version{opacity:.75}
+.actions{display:flex;flex-wrap:wrap;gap:20px;align-items:center}
+.button{background:var(--link);color:var(--bg);padding:11px 24px;border-radius:8px;text-decoration:none;font-weight:600}
+a:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:14px 16px;border-radius:8px;margin:0 0 14px}
+.shots{align-self:start;display:flex;gap:12px;align-items:flex-start;background:#000;border-radius:12px;padding:16px}
+.shots img{flex:1;width:50%;height:auto}
+@media(max-width:760px){article{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Flatpak packages from iumalabs</h1>
+  <p>Built from public source code on GitHub and signed. After the installation, new versions come with <code>flatpak update</code>.</p>
+</header>
+<main>$apps
+</main>
+<footer>
+  <h3>Add the whole repository</h3>
+  <p>Then the packages also show up in your software store.</p>
+  <pre><code>flatpak remote-add --user --if-not-exists iumalabs $address/iumalabs.flatpakrepo</code></pre>
+  <p><a href="https://github.com/iumalabs/flatpak">How the packages are built</a></p>
+</footer>
+</body>
+</html>

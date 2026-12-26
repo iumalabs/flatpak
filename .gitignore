@@ -1,0 +1,7 @@
+work/
+site/
+node_modules/
+.cloudflare/
+.wrangler/
+.env*
+*.asc

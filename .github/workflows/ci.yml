@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  # Checks main after every merge.
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Required by the ruleset of main: rename both together.
+  # Builds and signs everything with a key that lives for this run only, then installs from the result.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SITE_ADDRESS: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install the build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder ostree shellcheck
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: Linter
+        run: shellcheck scripts/*.sh
+      - name: Fetch the latest releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/prepare.py
+      - name: Build
+        run: scripts/build.sh
+      - name: Sign with a test key
+        run: |
+          gpg --batch --passphrase '' --quick-generate-key test default default never
+          scripts/sign.sh
+          python3 scripts/site.py
+      - name: Install from the result
+        run: scripts/test-install.sh
