@@ -2,6 +2,8 @@
 
 Flatpak repository of the iumalabs projects: <https://flatpak.iuma.dev>
 
+![The page with the packages](.github/screenshots/page.png)
+
 | Package | Source |
 | --- | --- |
 | `io.github.iumalabs.CosmicExtAppletUps` | [cosmic-ext-applet-ups](https://github.com/iumalabs/cosmic-ext-applet-ups) |
